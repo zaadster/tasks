@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Omar’s Day</title>
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Omar’s Day">
+<meta name="claude:search" content="A minimalist daily checklist and to-do app split into morning, afternoon, evening and night, with a weekly class timetable. Tasks reset each day and can be added or edited.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:light;--bg:#f3f5f7;--ink:#17212b;--mute:#66737f;--line:#d5dce2;--acc:#2456d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121a24;--ink:#e8edf2;--mute:#93a1ae;--line:#2b3744;--acc:#7ea2ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121a24;--ink:#e8edf2;--mute:#93a1ae;--line:#2b3744;--acc:#7ea2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 20px 48px}
+h1{font-size:2rem;margin:0}p{margin:4px 0;color:var(--mute)}
+progress{width:100%;height:4px;accent-color:var(--acc)}
+h2{font-size:1.1rem;margin:28px 0 4px;display:flex;justify-content:space-between}
+h2 span{font-weight:400;color:var(--mute);font-size:.85rem}
+.now h2{color:var(--acc)}
+.row{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:52px}
+.row input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.row label{flex:1;padding:8px 0}
+.row small{display:block;color:var(--mute)}
+.row input:checked+label{text-decoration:line-through;color:var(--mute)}
+button,select,.f{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.x{border:0;color:var(--mute)}
+form{display:grid;gap:8px;margin:8px 0}
+summary{margin-top:28px;font-weight:600;padding:8px 0}
+.go{background:var(--acc);color:var(--bg);border:0}
+</style></head><body><main>
+<h1 id="day"></h1><p id="count"></p><progress id="bar" max="1" value="0" aria-label="Today’s progress"></progress>
+<div id="list"></div>
+<details><summary>Add a task</summary><form id="tf">
+<input class="f" name="n" placeholder="Task name" required aria-label="Task name">
+<select name="s" aria-label="Section"><option value="0">Morning</option><option value="1">Afternoon</option><option value="2">Evening</option><option value="3">Night</option></select>
+<select name="w" aria-label="Repeat"><option value="all">Every day</option><option value="today">Today only</option><option value="uni">Uni days</option><option value="off">Days off</option></select>
+<button class="go">Add task</button></form></details>
+<details><summary>Add a class</summary><form id="cf">
+<select name="n" aria-label="Subject"><option>Mathematics I</option><option>Physics</option><option>Computer Science I</option><option>Technical Drawing</option><option>German 1</option><option>English for Academic Purposes</option></select>
+<select name="k" aria-label="Type"><option>Lecture</option><option>Tutorial</option><option>Lab</option></select>
+<select name="d" aria-label="Day"><option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option></select>
+<p>Starts and ends</p><input class="f" type="time" name="a" required aria-label="Start"><input class="f" type="time" name="b" required aria-label="End">
+<button class="go">Add class</button></form>
+<p>A day with classes counts as a uni day. Gaps show up on their own.</p></details>
+</main>
+<script>
+const K='omarDay',S=[['Morning','5am–12pm'],['Afternoon','12–5pm'],['Evening','5–9pm'],['Night','9pm–4am']];
+const base=[['Wake up',0],['Brush teeth',0],['Wash face',0],['Hair routine',0],['10–20 push-ups',0],['Go to uni',0,'uni'],['Eat',1],['Finish uni',1,'uni'],['Go to the gym',1],['Finish gym',2],['Shower',2],['Go home',2],['Study',2],['Dinner',2],['Sleep',3]].map((t,i)=>({id:'b'+i,n:t[0],s:t[1],w:t[2]||'all'}));
+let d={t:base,c:[],done:{}};
+try{d=JSON.parse(localStorage.getItem(K))||d}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}};
+const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+const today=()=>new Date(Date.now()-4*36e5);
+function row(box,id,name,sub,del){
+ const r=el('div');r.className='row';const c=el('input');c.type='checkbox';c.id=id;c.checked=!!d.done[id];
+ c.onchange=()=>{d.done[id]=c.checked;save();draw()};
+ const l=el('label',name);l.htmlFor=id;if(sub)l.append(el('small',sub));r.append(c,l);
+ if(del){const x=el('button','✕');x.className='x';x.setAttribute('aria-label','Remove '+name);
+  x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Remove?';return}del();save();draw()};r.append(x)}
+ box.append(r)}
+function draw(){
+ const now=today(),key=now.toDateString(),wd=now.getDay(),h=new Date().getHours();
+ if(d.day!==key){d.day=key;d.done={};save()}
+ const cls=d.c.filter(c=>c.d==wd).sort((a,b)=>a.a.localeCompare(b.a));
+ const uni=d.c.length?cls.length>0:wd!==5&&wd!==6;
+ const cur=h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<21?2:3;
+ day.textContent=now.toLocaleDateString('en-GB',{weekday:'long'});
+ list.textContent='';
+ S.forEach((s,i)=>{
+  const sec=el('section');if(i===cur)sec.className='now';
+  const t=el('h2',s[0]);t.append(el('span',s[1]));sec.append(t);
+  let end='';
+  cls.filter(c=>(c.a<'12:00'?0:c.a<'17:00'?1:c.a<'21:00'?2:3)===i).forEach(c=>{
+   const prev=cls[cls.indexOf(c)-1];end=prev?prev.b:'';
+   if(end&&c.a>end){const m=x=>x.split(':')[0]*60+ +x.split(':')[1];if(m(c.a)-m(end)>=30)sec.append(el('p','Gap '+end+'–'+c.a))}
+   row(sec,c.id,c.n+' '+c.k.toLowerCase(),c.a+'–'+c.b,()=>d.c=d.c.filter(y=>y.id!==c.id))});
+  d.t.filter(t=>t.s==i&&(t.w==='all'||t.w===(uni?'uni':'off')||t.w===key)).forEach(t=>
+   row(sec,t.id,t.n,t.n==='Study'&&cls.length?'Review: '+[...new Set(cls.map(c=>c.n))].join(', '):'',()=>d.t=d.t.filter(y=>y.id!==t.id)));
+  list.append(sec)});
+ const all=list.querySelectorAll('input'),n=list.querySelectorAll('input:checked').length;
+ count.textContent=n+' of '+all.length+' done'+(uni?'':', no uni today');bar.value=all.length?n/all.length:0}
+tf.onsubmit=e=>{e.preventDefault();const f=new FormData(tf);let w=f.get('w');if(w==='today')w=today().toDateString();d.t.push({id:'u'+Date.now(),n:f.get('n'),s:+f.get('s'),w});save();tf.reset();draw()};
+cf.onsubmit=e=>{e.preventDefault();d.c.push({id:'c'+Date.now(),...Object.fromEntries(new FormData(cf))});save();cf.reset();draw()};
+draw();
+document.addEventListener('visibilitychange',()=>draw());
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
